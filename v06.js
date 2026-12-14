@@ -94,7 +94,7 @@ function finish(c){advanceQuestion(c,R().outcomes[key(c.g,c.q)]||'yes')}
 function result(fraction){
   const c=current();if(!S.started||S.paused||S.round===2||!c||review||view!=='game'||![0,.5,1].includes(fraction))return false;
   const r=R(),t=S.teams[r.team];snapshot();
-  const pts=Math.round(S.points[S.round]*fraction*10000)/10000;
+  const pts=answerPoints(fraction);
   logEvent(fraction===1?'Atsakė':fraction===.5?'Dalinis atsakymas':'Neatsakė',t.name,position(S.round,c),`${pts?'+':''}${fmt(pts)} tšk. · ${c.shortTitle}`);
   if(fraction===0){nextTeam();r.attempts++;logEvent('Perduotas klausimas',actor(),position(S.round,c),c.shortTitle);transition()}
   else{award(t.id,fraction,c);advanceQuestion(c,'yes')}
@@ -235,8 +235,8 @@ function game(){
   else if(S.round===2){const layout=r.phase==='grade'?matrixView():captainPresentView();main=layout.main;footer=layout.footer}
   else if(S.round===1&&(view==='board'||!c)){main=teamPanel()+board()+roundControls()}
   else if(c){
-    main=`<div class="actions topactions"><button class="flat" data-act="skip">Baigti be atsakymo</button><button class="partial" data-act="partial">Dalinis +${fmt(S.points[S.round]/2)}</button></div>`+teamPanel()+roundControls()+card(c);
-    footer=`<footer class="footer">${timerMarkup()}<div class="actions"><button class="good" data-act="complete">✓ Atsakė +${fmt(S.points[S.round])}</button><button class="bad" data-act="wrong">✕ Neatsakė</button></div>${S.round===1?'<button data-act="board">▦ Temų lenta</button>':''}</footer>`
+    main=`<div class="actions topactions"><button class="flat" data-act="skip">Baigti be atsakymo</button><button class="partial" data-act="partial">Dalinis +${fmt(answerPoints(.5))}</button></div>`+teamPanel()+roundControls()+card(c);
+    footer=`<footer class="footer">${timerMarkup()}<div class="actions"><button class="good" data-act="complete">✓ Atsakė +${fmt(answerPoints(1))}</button><button class="bad" data-act="wrong">✕ Neatsakė</button></div>${S.round===1?'<button data-act="board">▦ Temų lenta</button>':''}</footer>`
   }
   return `${header()}<main class="main">${main}</main>${footer}${S.started&&!S.paused?bottomNav():''}${popup}`
 }
