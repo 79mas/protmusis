@@ -1,6 +1,6 @@
 
 'use strict';
-const VERSION='v0.6';
+const VERSION='v0.7';
 const soundKeys=['timer','end','correct','wrong','roundfx','breakfx','suspensefx','winnerfx'];
 const soundNames={timer:'Laikmačio garsas',end:'Laiko pabaigos signalas',correct:'Teisingas atsakymas',wrong:'Neteisingas atsakymas',roundfx:'Turo pradžia',breakfx:'Pertrauka',suspensefx:'Intriga',winnerfx:'Nugalėtojai'};
 const soundOptions={timer:['Klasikinis tiksėjimas','Elektroninis pulsas'],end:['Varpeliai','Trumpas signalas'],correct:['Trumpas varpelis','Pergalės melodija'],wrong:['Trumpas buzzer signalas','Žemėjanti melodija'],roundfx:['Švelnus perėjimas','Du švelnūs tonai'],breakfx:['Ramus akordas','Trumpas varpelis'],suspensefx:['Tylus pulsas','Kylantys tonai'],winnerfx:['Šiltas akordas','Santūri kulminacija']};
@@ -8,6 +8,7 @@ let soundBlobs={}, pendingSounds={}, settingsTab='teams', libraryDraft=null, lib
 function samePack(p){return !!p&&p.title===S.title&&JSON.stringify(validateData(p.data))===JSON.stringify(validateData(S.data))}
 function migrateState(){
   delete S.uiMode;
+  S.rivalHalf=S.rivalHalf===true;
   S.events=Array.isArray(S.events)?S.events:[];
   S.history=Array.isArray(S.history)?S.history:[];
   S.paused=!!S.paused&&S.started;
