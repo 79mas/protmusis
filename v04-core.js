@@ -5,6 +5,7 @@ const soundKeys=['timer','end','correct','wrong'];
 const soundNames={timer:'Laikmačio garsas',end:'Laiko pabaigos signalas',correct:'Teisingas atsakymas',wrong:'Neteisingas atsakymas'};
 const soundOptions={timer:['Klasikinis tiksėjimas','Elektroninis pulsas'],end:['Varpeliai','Trumpas signalas'],correct:['Trumpas varpelis','Pergalės melodija'],wrong:['Trumpas buzzer signalas','Žemėjanti melodija']};
 let soundBlobs={}, pendingSounds={}, settingsTab='teams', libraryDraft=null, libraryIndex=-1, historyQuery='', historyArchive=S.ui?.historyArchive??null, resumeView='game', previewKey=null;
+function samePack(p){return !!p&&p.title===S.title&&JSON.stringify(validateData(p.data))===JSON.stringify(validateData(S.data))}
 function migrateState(){
   S.events=Array.isArray(S.events)?S.events:[];
   S.history=Array.isArray(S.history)?S.history:[];
@@ -15,7 +16,7 @@ function migrateState(){
   S.resumeView??='game';
   S.rounds.forEach((r,i)=>{r.begun??=S.started&&i<=S.round;});
   if(S.started&&!S.events.length)logEvent('Istorija pradėta nuo v0.4; ankstesni įvykiai nebuvo registruojami','SISTEMA','GAME');
-  if(!S.library.some(p=>p.title===S.title&&JSON.stringify(p.data)===JSON.stringify(S.data)))S.library.push(makePack(S));
+  if(!S.library.some(samePack))S.library.push(makePack(S));
 }
 function position(r=S.round,c=current()){
   const roman=['I','II','III'][r]||'GAME';
