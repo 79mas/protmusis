@@ -4,7 +4,7 @@
 function v05(){return S.uiMode!=='v0.4'}
 function modeLabel(){return v05()?'v0.5':'v0.4 rež.'}
 function modeSetting(){
-  return `<section class="panel modepanel"><label class="field">Programėlės režimas<select id="uiMode"><option value="v0.5" ${draft.uiMode!=='v0.4'?'selected':''}>v0.5 – išplėstinis</option><option value="v0.4" ${draft.uiMode==='v0.4'?'selected':''}>v0.4 – ankstesnis</option></select></label><small>Režimo pakeitimas nekeičia žaidimo, komandų, taškų, bibliotekos ar istorijos. Nauji v0.5 įrankiai v0.4 režime paslepiami.</small></section>`
+  return `<section class="panel modepanel"><label class="field">Programėlės režimas<select id="uiMode"><option value="v0.5" ${draft.uiMode!=='v0.4'?'selected':''}>v0.5 – išplėstinis</option><option value="v0.4" ${draft.uiMode==='v0.4'?'selected':''}>v0.4 – ankstesnis</option></select></label><small>Įdiegta v0.5. Režimo pakeitimas nekeičia žaidimo, komandų, taškų, bibliotekos ar istorijos. Nauji v0.5 įrankiai v0.4 režime paslepiami.</small></section>`
 }
 function prepView(){
   const max=roundCounts(S.data);
@@ -30,7 +30,7 @@ function scoreCorrection(teamId,r,k,amount,reason){
   let c=eligibleCorrections().find(x=>x.r===r&&x.k===k);if(!c)throw Error('Pasirink jau vertintą klausimą.');
   if(!Number.isFinite(amount)||amount===0||Math.abs(amount)>1000||Math.round(amount*10000)!==amount*10000&&Math.abs(Math.round(amount*10000)-amount*10000)>1e-7)throw Error('Įvesk nenulinį taškų pokytį nuo −1000 iki +1000 (iki 4 skaitmenų po kablelio).');
   reason=String(reason||'').trim();if(!reason||reason.length>500)throw Error('Nurodyk korekcijos priežastį (iki 500 ženklų).');
-  const t=S.teams.find(t=>t.id===teamId),before=total(teamId,r);snapshot();
+  const t=S.teams.find(t=>t.id===teamId),before=total(teamId,r);snapshot();S.history.at(-1).correction=true;
   S.awards.push({team:teamId,round:r,question:k,points:amount,correction:true,reason});
   logEvent('Taškų korekcija','VEDĖJAS',c.pos,`${t.name} · ${amount>0?'+':''}${fmt(amount)} tšk. · ${fmt(before)} → ${fmt(total(teamId,r))} tšk. ture · ${reason}`);
   save();return true
