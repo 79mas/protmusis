@@ -1,6 +1,6 @@
 # PROTMŪŠIS — savarankiškas klausimų importo kontraktas
 
-**Kontrakto versija:** v0.5 · **Suderinama programėlės versija:** v0.5 · **JSON schemos versija:** `schemaVersion: 1`
+**Kontrakto versija:** v0.6 · **Suderinama programėlės versija:** v0.6 · **JSON schemos versija:** `schemaVersion: 1`
 
 Kontrakto leidimo versija visada sutampa su programėlės leidimo versija, net jei JSON struktūra nepasikeitė. `schemaVersion` žymi tik duomenų struktūros suderinamumą ir nėra programėlės ar MD dokumento versija. Į JSON papildomo versijos lauko neįrašyk.
 
