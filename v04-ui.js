@@ -2,7 +2,7 @@
 'use strict';
 let packMode='edit', activeLibraryIndex=-1;
 const qid=()=>`q-${Date.now().toString(36)}-${Math.random().toString(36).slice(2,9)}`;
-function packActive(p){return p&&p.title===S.title&&JSON.stringify(p.data)===JSON.stringify(S.data)}
+function packActive(p){return samePack(p)}
 function libraryView(){
   return `<div class="row spread"><h2>Protmūšių biblioteka</h2><button data-act="home">Meniu</button></div><small>Rinkiniai saugomi tik šiame įrenginyje.${S.started?' Žaidimo metu rinkinių turinys užrakintas.':''}</small><div class="actions"><button class="primary" data-act="newPack" ${S.started?'disabled':''}>＋ Naujas rinkinys</button><label class="filebutton ${S.started?'disabled':''}">↑ Importuoti<input id="libraryImport" type="file" accept=".docx,.doc,.pdf,.md,.json,.xlsx" ${S.started?'disabled':''}></label></div><small id="importStatus">DOCX, MD, JSON, XLSX. DOC / PDF: konvertuok pagal AI kontraktą.</small>${S.library.map((p,i)=>`<section class="panel librarycard"><div class="row spread"><strong>${esc(p.title)}</strong>${packActive(p)?'<small class="gold">Pasirinktas</small>':''}</div><small>${p.data.reduce((n,g)=>n+g.items.length,0)} klausimų · ${p.data.length-2} II turo temos</small><div class="actions"><button data-pack-action="preview:${i}" ${S.started?'disabled':''}>Peržiūrėti</button><button data-pack-action="edit:${i}" ${S.started?'disabled':''}>Redaguoti</button><button data-pack-action="copy:${i}" ${S.started?'disabled':''}>Kopijuoti</button><button data-pack-action="export:${i}" ${S.started?'disabled':''}>JSON ↓</button><button data-load-pack="${i}" ${S.started?'disabled':''}>Naudoti</button><button class="flat" data-pack-action="delete:${i}" ${S.started||packActive(p)?'disabled':''}>Pašalinti</button></div></section>`).join('')||'<p>Biblioteka tuščia.</p>'}<section class="panel librarycard"><h3>Importavimo dokumentacija</h3><a class="contractlink" href="./QUIZ_CONTRACT_LT.md" download="QUIZ_CONTRACT_LT_v0.4.md">↓ AI JSON kontraktas v0.4 (MD)</a><a class="contractlink" href="./quiz.example.json" download>↓ JSON pavyzdys</a><a class="contractlink" href="./quiz.schema.json" download>↓ JSON schema</a></section>`
 }
@@ -43,7 +43,7 @@ function saveLibrary(){
   if(S.started||!libraryDraft)return;readPack();
   try{const p=libraryDraft,max=roundCounts(p.data);p.targets=p.targets.map((v,i)=>Math.min(v,max[i]));const validated=makePack(p),old=S.library[libraryIndex],isActive=packActive(old);
     if(libraryIndex<0)S.library.push(validated);else S.library[libraryIndex]=validated;
-    if(isActive){let previousPoints=S.points;Object.assign(S,normalizePack(validated));S.points=previousPoints}
+    if(isActive){let previousPoints=S.points,previousTargets=S.targets;Object.assign(S,normalizePack(validated));S.points=previousPoints;S.targets=previousTargets.map((v,i)=>Math.min(v,max[i]))}
     libraryDraft=null;view='library';render()
   }catch(e){alert(e.message)}
 }
