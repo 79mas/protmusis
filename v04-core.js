@@ -1,18 +1,19 @@
 
 'use strict';
-const VERSION='v0.4';
-const soundKeys=['timer','end','correct','wrong'];
-const soundNames={timer:'Laikmačio garsas',end:'Laiko pabaigos signalas',correct:'Teisingas atsakymas',wrong:'Neteisingas atsakymas'};
-const soundOptions={timer:['Klasikinis tiksėjimas','Elektroninis pulsas'],end:['Varpeliai','Trumpas signalas'],correct:['Trumpas varpelis','Pergalės melodija'],wrong:['Trumpas buzzer signalas','Žemėjanti melodija']};
+const VERSION='v0.5';
+const soundKeys=['timer','end','correct','wrong','roundfx','breakfx','suspensefx','winnerfx'];
+const soundNames={timer:'Laikmačio garsas',end:'Laiko pabaigos signalas',correct:'Teisingas atsakymas',wrong:'Neteisingas atsakymas',roundfx:'Turo pradžia',breakfx:'Pertrauka',suspensefx:'Intriga',winnerfx:'Nugalėtojai'};
+const soundOptions={timer:['Klasikinis tiksėjimas','Elektroninis pulsas'],end:['Varpeliai','Trumpas signalas'],correct:['Trumpas varpelis','Pergalės melodija'],wrong:['Trumpas buzzer signalas','Žemėjanti melodija'],roundfx:['Švelnus perėjimas','Du švelnūs tonai'],breakfx:['Ramus akordas','Trumpas varpelis'],suspensefx:['Tylus pulsas','Kylantys tonai'],winnerfx:['Šiltas akordas','Santūri kulminacija']};
 let soundBlobs={}, pendingSounds={}, settingsTab='teams', libraryDraft=null, libraryIndex=-1, historyQuery='', historyArchive=S.ui?.historyArchive??null, resumeView='game', previewKey=null;
 function samePack(p){return !!p&&p.title===S.title&&JSON.stringify(validateData(p.data))===JSON.stringify(validateData(S.data))}
 function migrateState(){
+  S.uiMode=S.uiMode==='v0.4'?'v0.4':'v0.5';
   S.events=Array.isArray(S.events)?S.events:[];
   S.history=Array.isArray(S.history)?S.history:[];
   S.paused=!!S.paused&&S.started;
   S.masterSound=S.masterSound!==false;
   S.sounds??={timer:{enabled:S.sound!=='silent',choice:S.sound==='custom'?'custom':S.sound==='pulse'?'b':'a',volume:S.volume??.55,name:S.audioName||''},end:{enabled:S.sound!=='silent',choice:'a',volume:S.volume??.55,name:''},correct:{enabled:true,choice:'a',volume:.7,name:''},wrong:{enabled:true,choice:'a',volume:.7,name:''}};
-  for(const k of soundKeys)S.sounds[k]??={enabled:true,choice:'a',volume:.65,name:''};
+  for(const k of soundKeys)S.sounds[k]??={enabled:true,choice:'a',volume:soundKeys.indexOf(k)>=4?.32:.65,name:''};
   S.resumeView??='game';
   S.rounds.forEach((r,i)=>{r.begun??=S.started&&i<=S.round;});
   if(S.started&&!S.events.length)logEvent('Istorija pradėta nuo v0.4; ankstesni įvykiai nebuvo registruojami','SISTEMA','GAME');
@@ -106,11 +107,11 @@ function endRound(){
   logEvent('Baigtas turas','VEDĖJAS',position(S.round,null),`${R().used.length} užbaigta iš ${count()} parengtų`);R().finished=true;R().pos=null;view='game';transition()
 }
 function undo(){
-  if(!S.started||S.paused||!S.history.length)return;let p=S.history.pop(),before=clone(S.awards),affected=S.events.find(e=>e.id===p.eventStart),oldPos=position();
+  if(!S.started||!S.history.length||S.paused&&!(S.uiMode!=='v0.4'&&S.history.at(-1)?.correction))return;let p=S.history.pop(),before=clone(S.awards),affected=S.events.find(e=>e.id===p.eventStart),oldPos=position();
   S.round=p.round;S.rounds=p.rounds;S.awards=p.awards;
   const delta=S.teams.map(t=>{let sum=a=>a.filter(x=>x.team===t.id).reduce((n,x)=>n+x.points,0),d=sum(S.awards)-sum(before);return d?`${t.name} ${d>0?'+':''}${fmt(d)} tšk.`:''}).filter(Boolean).join('; ');
   logEvent('UNDO','VEDĖJAS',affected?.position||position(),`${affected?'#'+affected.id+' · '+affected.actor+' · '+affected.action+'; ':''}${delta||'Būsena atkurta'} · ${oldPos} → ${position()}`);
-  if(S.archived&&!p.archived){S.archive=S.archive.filter(a=>a.id!==S.sessionId);S.archived=false}view='game';transition()
+  if(S.archived&&!p.archived){S.archive=S.archive.filter(a=>a.id!==S.sessionId);S.archived=false}if(p.correction){view='scores';save();render();return}view='game';transition()
 }
 function audioDB(mode,blob,k='timer'){return new Promise((resolve,reject)=>{let r=indexedDB.open('pastys-quiz-audio',1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('files'))r.result.createObjectStore('files')};r.onerror=()=>reject(r.error);r.onsuccess=()=>{let db=r.result,t=db.transaction('files',mode==='get'?'readonly':'readwrite'),st=t.objectStore('files'),q=mode==='get'?st.get(k):mode==='delete'?st.delete(k):st.put(blob,k);t.oncomplete=()=>{db.close();resolve(q.result)};t.onerror=t.onabort=()=>{db.close();reject(t.error)}}})}
 function soundConfig(k,source=S){return source.sounds[k]}
@@ -123,6 +124,7 @@ function playCustom(blob,vol,loop=false){
 }
 function builtIn(k,choice,vol,at=0){
   if(k==='timer'){tone(choice==='b'?440:880,choice==='b'?.14:.045,at,.7,vol);return}
+  const fx={roundfx:[[[392,.16],[523,.28]],[[440,.16],[659,.28]]],breakfx:[[[392,.28],[330,.4]],[[659,.15],[523,.3]]],suspensefx:[[[165,.1],[165,.1],[165,.15],[220,.25]],[[220,.12],[247,.15],[294,.23]]],winnerfx:[[[392,.16],[494,.18],[587,.4]],[[440,.16],[554,.18],[659,.4]]]};if(fx[k]){let off=at;for(const [f,d] of fx[k][choice==='b'?1:0]){tone(f,d,off,.7,vol);off+=d+.09}return}
   let seq=k==='end'?(choice==='b'?[[700,.3],[700,.3]]:[[523,.22],[659,.22],[784,.35]]):k==='correct'?(choice==='b'?[[523,.15],[659,.15],[784,.18],[1047,.35]]:[[880,.13],[1175,.28]]):(choice==='b'?[[440,.18],[330,.22],[220,.32]]:[[155,.32]]);
   let offset=at;for(let [f,d] of seq){tone(f,d,offset,1,vol);offset+=d+.05}
 }
