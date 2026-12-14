@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "title": "Demonstracinis protmūšis",
+  "points": [
+    1,
+    3,
+    5
+  ],
+  "targets": [
+    2,
+    4,
+    1
+  ],
+  "data": [
+    {
+      "name": "Bendrieji",
+      "items": [
+        {
+          "qtext": "Kiek kraštinių turi trikampis?",
+          "answer": "Trys",
+          "shortTitle": "Trikampis",
+          "id": "g1-q1"
+        },
+        {
+          "qtext": "Kiek minučių yra valandoje?",
+          "answer": "60",
+          "shortTitle": "Valandos trukmė",
+          "id": "g1-q2"
+        },
+        {
+          "qtext": "Kokia planeta arčiausiai Saulės?",
+          "answer": "Merkurijus",
+          "shortTitle": "Saulės sistema",
+          "id": "g1-q3"
+        }
+      ],
+      "id": "g1"
+    },
+    {
+      "name": "Gamta",
+      "items": [
+        {
+          "qtext": "Kiek kojų turi voras?",
+          "answer": "Aštuonias",
+          "shortTitle": "Voro kojos",
+          "id": "g2-q1"
+        },
+        {
+          "qtext": "Koks medis augina giles?",
+          "answer": "Ąžuolas",
+          "shortTitle": "Gilės",
+          "id": "g2-q2"
+        }
+      ],
+      "id": "g2"
+    },
+    {
+      "name": "Skaičiai",
+      "items": [
+        {
+          "qtext": "Kiek yra 7 × 8?",
+          "answer": "56",
+          "shortTitle": "Daugyba",
+          "id": "g3-q1"
+        },
+        {
+          "qtext": "Kiek centimetrų yra metre?",
+          "answer": "100",
+          "shortTitle": "Ilgio vienetai",
+          "id": "g3-q2"
+        }
+      ],
+      "id": "g3"
+    },
+    {
+      "name": "Kapitonai",
+      "items": [
+        {
+          "qtext": "Kiek dienų turi keliamieji metai?",
+          "answer": "366",
+          "shortTitle": "Keliamieji metai",
+          "id": "g4-q1"
+        }
+      ],
+      "id": "g4"
+    }
+  ]
+}
