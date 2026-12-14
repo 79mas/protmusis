@@ -87,7 +87,7 @@ function readSettings(){
   for(let k of soundKeys){let c=draft.sounds[k];c.enabled=ck('enabled-'+k,c.enabled);c.choice=val('choice-'+k,c.choice);c.volume=Number(val('volume-'+k,c.volume))}
 }
 async function applySettings(){
-  readSettings();for(let k of soundKeys){let c=draft.sounds[k];if(c.choice==='custom'&&!pendingSounds[k]&&!soundBlobs[k]){alert(soundNames[k]+': pasirink garso failą.');return}}
+  readSettings();for(let k of soundKeys){let c=draft.sounds[k];if(c.enabled&&c.choice==='custom'&&!pendingSounds[k]&&!soundBlobs[k]){alert(soundNames[k]+': pasirink garso failą.');return}}
   try{for(let k of soundKeys)if(pendingSounds[k]){await audioDB('put',pendingSounds[k],k);soundBlobs[k]=pendingSounds[k]}}catch(e){alert('Nepavyko išsaugoti garso failo. Nustatymai neišsaugoti.');return}
   if(S.started&&JSON.stringify(S.points)!==JSON.stringify(draft.points))logEvent('Pakeistos taškų vertės','VEDĖJAS','GAME',`${S.points.join('/')} → ${draft.points.join('/')}`);
   if(S.started&&S.seconds!==draft.seconds)logEvent('Pakeista laikmačio trukmė','VEDĖJAS','GAME',`${S.seconds} → ${draft.seconds} s`);
@@ -107,7 +107,7 @@ async function restoreBackup(file){
     normalizePack(makePack(x));if(!confirm('Atkurti kopiją ir pakeisti dabartinius duomenis?'))return;
     let incoming=b.backupVersion===1?{timer:b.audio}:b.sounds||{};
     for(let k of soundKeys){if(incoming[k]){let blob=await (await fetch(incoming[k])).blob();await audioDB('put',blob,k);soundBlobs[k]=blob}else{await audioDB('delete',null,k);delete soundBlobs[k]}}
-    S={...initial(),...x};migrateState();draft=null;pendingSounds={};view=S.paused?'home':['game','list','scores','board','review','home','archive','library','history'].includes(S.ui?.view)?S.ui.view:'game';review=S.ui?.review||null;face=S.ui?.face||'q';gameFace=S.ui?.gameFace||'q';listRound=S.ui?.listRound??S.round;query=S.ui?.query||'';remaining=S.ui?.remaining??S.seconds;render()
+    S={...initial(),...x};migrateState();historyArchive=S.ui?.historyArchive??null;draft=null;pendingSounds={};view=S.paused?'home':['game','list','scores','board','review','home','archive','library','history'].includes(S.ui?.view)?S.ui.view:'game';review=S.ui?.review||null;face=S.ui?.face||'q';gameFace=S.ui?.gameFace||'q';listRound=S.ui?.listRound??S.round;query=S.ui?.query||'';remaining=S.ui?.remaining??S.seconds;render()
   }catch(e){alert('Nepavyko atkurti: '+e.message)}
 }
 function render(){
@@ -118,6 +118,7 @@ function render(){
 function back(){if(S.paused){view='home';render();return}review=null;face=gameFace;view=S.started?'game':'home';render();window.scrollTo(0,0)}
 function navigate(a){
   if(view==='game')gameFace=face;
+  if(a==='home'&&!S.paused&&['game','board','list','scores','review','history'].includes(view)){S.resumeView=view;S.resumeReview=clone(review);S.resumeFace=face;S.resumeHistoryArchive=historyArchive}
   if(a==='list'){if(view!=='review'){listRound=S.round;query=''}}
   if(a==='history'){historyArchive=null;historyQuery=''}
   if(a==='home'&&S.paused){view='home';render();return}

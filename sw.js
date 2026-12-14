@@ -1,4 +1,4 @@
-const CACHE='protmusis-v0.3.0'; const FILES=['./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./QUIZ_CONTRACT_LT.md','./quiz.schema.json','./quiz.example.json'];
+const CACHE='protmusis-v0.4.0'; const FILES=['./index.html','./v04-core.js','./v04-ui.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./QUIZ_CONTRACT_LT.md','./quiz.schema.json','./quiz.example.json'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES))));
 // No skipWaiting: an already open game keeps its version until all clients close.
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('protmusis-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));

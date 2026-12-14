@@ -4,7 +4,7 @@ const VERSION='v0.4';
 const soundKeys=['timer','end','correct','wrong'];
 const soundNames={timer:'Laikmačio garsas',end:'Laiko pabaigos signalas',correct:'Teisingas atsakymas',wrong:'Neteisingas atsakymas'};
 const soundOptions={timer:['Klasikinis tiksėjimas','Elektroninis pulsas'],end:['Varpeliai','Trumpas signalas'],correct:['Trumpas varpelis','Pergalės melodija'],wrong:['Trumpas buzzer signalas','Žemėjanti melodija']};
-let soundBlobs={}, pendingSounds={}, settingsTab='teams', libraryDraft=null, libraryIndex=-1, historyQuery='', historyArchive=null, resumeView='game', previewKey=null;
+let soundBlobs={}, pendingSounds={}, settingsTab='teams', libraryDraft=null, libraryIndex=-1, historyQuery='', historyArchive=S.ui?.historyArchive??null, resumeView='game', previewKey=null;
 function migrateState(){
   S.events=Array.isArray(S.events)?S.events:[];
   S.history=Array.isArray(S.history)?S.history:[];
@@ -13,6 +13,7 @@ function migrateState(){
   S.sounds??={timer:{enabled:S.sound!=='silent',choice:S.sound==='custom'?'custom':S.sound==='pulse'?'b':'a',volume:S.volume??.55,name:S.audioName||''},end:{enabled:S.sound!=='silent',choice:'a',volume:S.volume??.55,name:''},correct:{enabled:true,choice:'a',volume:.7,name:''},wrong:{enabled:true,choice:'a',volume:.7,name:''}};
   for(const k of soundKeys)S.sounds[k]??={enabled:true,choice:'a',volume:.65,name:''};
   S.resumeView??='game';
+  S.rounds.forEach((r,i)=>{r.begun??=S.started&&i<=S.round;});
   if(S.started&&!S.events.length)logEvent('Istorija pradėta nuo v0.4; ankstesni įvykiai nebuvo registruojami','SISTEMA','GAME');
   if(!S.library.some(p=>p.title===S.title&&JSON.stringify(p.data)===JSON.stringify(S.data)))S.library.push(makePack(S));
 }
@@ -33,12 +34,12 @@ function snapshot(){
   if(S.history.length>200)S.history.shift();
 }
 function resetSession(){
-  stopTimer(true);S.started=false;S.paused=false;S.round=0;S.rounds=blankRounds();S.awards=[];S.history=[];S.events=[];S.archived=false;S.sessionId=null;S.resumeView='game';face=gameFace='q';review=null;remaining=S.seconds;
+  stopTimer(true);S.started=false;S.paused=false;S.round=0;S.rounds=blankRounds();S.awards=[];S.history=[];S.events=[];S.archived=false;S.sessionId=null;S.resumeView='game';S.resumeReview=null;S.resumeFace='q';S.resumeHistoryArchive=null;face=gameFace='q';review=null;remaining=S.seconds;
 }
 function startSession(){
   if(S.started){resumeSession();return}
   resetSession();S.started=true;S.sessionId=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
-  view='game';logEvent('Pradėtas žaidimas','VEDĖJAS','GAME',`${S.title} · ${S.teams.length} komandos`);logEvent('Pradėtas turas','VEDĖJAS','I',`${S.targets[0]} numatyti klausimai`);logQuestion();transition();requestWake();
+  view='game';R().begun=true;logEvent('Pradėtas žaidimas','VEDĖJAS','GAME',`${S.title} · ${S.teams.length} komandos`);logEvent('Pradėtas turas','VEDĖJAS','I',`${S.targets[0]} numatyti klausimai`);logQuestion();transition();requestWake();
 }
 function exitGame(){
   if(!S.started||S.paused)return;
@@ -47,18 +48,18 @@ function exitGame(){
 }
 function pauseSession(){
   if(!S.started||S.paused)return;
-  S.resumeView=['game','board','list','scores','review','history'].includes(view)?view:'game';
+  if(['game','board','list','scores','review','history'].includes(view)){S.resumeView=view;S.resumeReview=clone(review);S.resumeFace=face;S.resumeHistoryArchive=historyArchive}
   S.paused=true;stopTimer(false);logEvent('Žaidimas pristabdytas','VEDĖJAS','GAME',position());
   if(wake){wake.release().catch(()=>{});wake=null}view='home';render();
 }
 function resumeSession(){
   if(!S.started)return;const wasPaused=S.paused;S.paused=false;
   if(wasPaused)logEvent('Žaidimas tęsiamas','VEDĖJAS','GAME',position());
-  view=wasPaused?(S.resumeView||'game'):'game';if(view==='review'&&!review)view='game';face=view==='review'?face:gameFace;render();requestWake();
+  view=wasPaused?(S.resumeView||'game'):'game';if(wasPaused){review=S.resumeReview||null;historyArchive=S.resumeHistoryArchive??null}if(view==='review'&&!review)view='game';face=view==='review'?(S.resumeFace||'q'):gameFace;render();requestWake();
 }
 function archiveCurrent(status='baigtas'){
-  if(S.archived)return;S.sessionId??=Date.now().toString(36);
-  S.archive.push({id:S.sessionId,title:S.title,date:new Date().toISOString(),status,teams:clone(S.teams),awards:clone(S.awards),rounds:S.rounds.map(r=>r.used.length),events:clone(S.events),targets:clone(S.targets)});S.archived=true;save();
+  S.sessionId??=Date.now().toString(36);
+  const entry={id:S.sessionId,title:S.title,date:new Date().toISOString(),status,teams:clone(S.teams),awards:clone(S.awards),rounds:S.rounds.map(r=>r.used.length),events:clone(S.events),targets:clone(S.targets)};const i=S.archive.findIndex(a=>a.id===S.sessionId);if(i<0)S.archive.push(entry);else S.archive[i]=entry;S.archived=true;save();
 }
 function finishSession(){
   if(!S.started||!confirm('Baigti žaidimą? Rezultatai ir visa istorija bus išsaugoti archyve.'))return;
@@ -71,7 +72,7 @@ function newGame(){
 }
 function changeRound(n){
   if(!S.started||S.paused||!allowedRound(n)||n===S.round)return;
-  snapshot();S.round=n;view='game';logEvent('Atvertas turas','VEDĖJAS',position(n,null),`${R().used.length} užbaigta; ${S.targets[n]} numatyta`);if(!R().used.length&&!R().finished)logQuestion();transition();
+  snapshot();S.round=n;view='game';const begun=R().begun;R().begun=true;logEvent(begun?'Atvertas turas':'Pradėtas turas','VEDĖJAS',position(n,null),`${R().used.length} užbaigta; ${S.targets[n]} numatyta`);if(!begun&&!R().finished)logQuestion();transition();
 }
 function chooseTopic(g){
   if(!S.started||S.paused||S.round!==1||!groups().includes(g))return;
@@ -104,10 +105,10 @@ function endRound(){
   logEvent('Baigtas turas','VEDĖJAS',position(S.round,null),`${R().used.length} užbaigta iš ${count()} parengtų`);R().finished=true;R().pos=null;view='game';transition()
 }
 function undo(){
-  if(!S.started||S.paused||!S.history.length)return;let p=S.history.pop(),before=clone(S.awards),affected=S.events.filter(e=>e.id>=p.eventStart&&e.actor!=='VEDĖJAS'&&['Atsakė','Dalinis atsakymas','Neatsakė','Pasirinktas klausimas'].includes(e.action))[0],oldPos=position();
+  if(!S.started||S.paused||!S.history.length)return;let p=S.history.pop(),before=clone(S.awards),affected=S.events.find(e=>e.id===p.eventStart),oldPos=position();
   S.round=p.round;S.rounds=p.rounds;S.awards=p.awards;
   const delta=S.teams.map(t=>{let sum=a=>a.filter(x=>x.team===t.id).reduce((n,x)=>n+x.points,0),d=sum(S.awards)-sum(before);return d?`${t.name} ${d>0?'+':''}${fmt(d)} tšk.`:''}).filter(Boolean).join('; ');
-  logEvent('UNDO','VEDĖJAS',affected?.position||position(),`${affected?affected.actor+' · '+affected.action+'; ':''}${delta||'Būsena atkurta'} · ${oldPos} → ${position()}`);
+  logEvent('UNDO','VEDĖJAS',affected?.position||position(),`${affected?'#'+affected.id+' · '+affected.actor+' · '+affected.action+'; ':''}${delta||'Būsena atkurta'} · ${oldPos} → ${position()}`);
   if(S.archived&&!p.archived){S.archive=S.archive.filter(a=>a.id!==S.sessionId);S.archived=false}view='game';transition()
 }
 function audioDB(mode,blob,k='timer'){return new Promise((resolve,reject)=>{let r=indexedDB.open('pastys-quiz-audio',1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('files'))r.result.createObjectStore('files')};r.onerror=()=>reject(r.error);r.onsuccess=()=>{let db=r.result,t=db.transaction('files',mode==='get'?'readonly':'readwrite'),st=t.objectStore('files'),q=mode==='get'?st.get(k):mode==='delete'?st.delete(k):st.put(blob,k);t.oncomplete=()=>{db.close();resolve(q.result)};t.onerror=t.onabort=()=>{db.close();reject(t.error)}}})}
