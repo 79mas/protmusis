@@ -137,7 +137,7 @@ function beat(){if(!isAudible('timer'))return;let c=S.sounds.timer;if(c.choice!=
 function chime(){playSignal('end')}
 function tick(){
   if(!running)return;remaining=Math.max(0,(deadline-performance.now())/1000);let n=Math.ceil(remaining);
-  if(remaining<=0){stopTimer(false);if(S.started&&!S.paused)logEvent('Baigėsi atsakymo laikas','SISTEMA',position(),actor());save();chime();return}
+  if(remaining<=0){stopTimer(false);if(S.started&&!S.paused)logEvent('Baigėsi atsakymo laikas','SISTEMA',position(),actor());save();chime();if(view==='fx')render();return}
   if(n!==lastTick){lastTick=n;beat();save()}updateTimer()
 }
 function toggleTimer(){
