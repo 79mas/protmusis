@@ -1,6 +1,6 @@
 
 'use strict';
-const VERSION='v0.7';
+const VERSION='v0.8';
 const soundKeys=['timer','end','correct','wrong','roundfx','breakfx','suspensefx','winnerfx'];
 const soundNames={timer:'Laikmačio garsas',end:'Laiko pabaigos signalas',correct:'Teisingas atsakymas',wrong:'Neteisingas atsakymas',roundfx:'Turo pradžia',breakfx:'Pertrauka',suspensefx:'Intriga',winnerfx:'Nugalėtojai'};
 const soundOptions={timer:['Klasikinis tiksėjimas','Elektroninis pulsas'],end:['Varpeliai','Trumpas signalas'],correct:['Trumpas varpelis','Pergalės melodija'],wrong:['Trumpas buzzer signalas','Žemėjanti melodija'],roundfx:['Švelnus perėjimas','Du švelnūs tonai'],breakfx:['Ramus akordas','Trumpas varpelis'],suspensefx:['Tylus pulsas','Kylantys tonai'],winnerfx:['Šiltas akordas','Santūri kulminacija']};

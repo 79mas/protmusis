@@ -4,7 +4,22 @@ let packMode='edit', activeLibraryIndex=-1;
 const qid=()=>`q-${Date.now().toString(36)}-${Math.random().toString(36).slice(2,9)}`;
 function packActive(p){return samePack(p)}
 function libraryView(){
-  return `<div class="row spread"><h2>Protmūšių biblioteka</h2><button data-act="home">Meniu</button></div><small>Rinkiniai saugomi tik šiame įrenginyje.${S.started?' Žaidimo metu rinkinių turinys užrakintas.':''}</small><div class="actions"><button class="primary" data-act="newPack" ${S.started?'disabled':''}>＋ Naujas rinkinys</button><label class="filebutton ${S.started?'disabled':''}">↑ Importuoti<input id="libraryImport" type="file" accept=".docx,.doc,.pdf,.md,.json,.xlsx" ${S.started?'disabled':''}></label></div><small id="importStatus">DOCX, MD, JSON, XLSX. DOC / PDF: konvertuok pagal AI kontraktą.</small>${S.library.map((p,i)=>`<section class="panel librarycard"><div class="row spread"><strong>${esc(p.title)}</strong>${packActive(p)?'<small class="gold">Pasirinktas</small>':''}</div><small>${p.data.reduce((n,g)=>n+g.items.length,0)} klausimų · ${p.data.length-2} II turo temos</small><div class="actions"><button data-pack-action="preview:${i}" ${S.started?'disabled':''}>Peržiūrėti</button><button data-pack-action="edit:${i}" ${S.started?'disabled':''}>Redaguoti</button><button data-pack-action="copy:${i}" ${S.started?'disabled':''}>Kopijuoti</button><button data-pack-action="export:${i}" ${S.started?'disabled':''}>JSON ↓</button><button data-load-pack="${i}" ${S.started?'disabled':''}>Naudoti</button><button class="flat" data-pack-action="delete:${i}" ${S.started||packActive(p)?'disabled':''}>Pašalinti</button></div></section>`).join('')||'<p>Biblioteka tuščia.</p>'}<section class="panel librarycard"><h3>Importavimo dokumentacija</h3><a class="contractlink" href="./QUIZ_CONTRACT_LT.md" download="QUIZ_CONTRACT_LT_v0.7.md">↓ AI JSON kontraktas v0.7 (MD)</a><a class="contractlink" href="./quiz.example.json" download>↓ JSON pavyzdys</a><a class="contractlink" href="./quiz.schema.json" download>↓ JSON schema</a></section>`
+  return `<div class="row spread"><h2>Protmūšių biblioteka</h2><button data-act="home">Meniu</button></div><small>Rinkiniai saugomi tik šiame įrenginyje.${S.started?' Žaidimo metu rinkinių turinys užrakintas.':''}</small><div class="actions"><button class="primary" data-act="newPack" ${S.started?'disabled':''}>＋ Naujas rinkinys</button><label class="filebutton ${S.started?'disabled':''}">↑ Importuoti<input id="libraryImport" type="file" accept=".docx,.doc,.pdf,.md,.json,.xlsx" ${S.started?'disabled':''}></label></div><small id="importStatus">DOCX, MD, JSON, XLSX. DOC / PDF: konvertuok pagal AI kontraktą.</small>${S.library.map((p,i)=>`<button type="button" class="packrow" data-pack-menu="${i}" aria-haspopup="dialog" aria-label="${esc(p.title)} · ${p.data.reduce((n,g)=>n+g.items.length,0)} klausimų · ${p.data.length-2} II turo temos${packActive(p)?' · Pasirinktas':''}"><span class="packname">${esc(p.title)}</span><small class="packmeta">${p.data.reduce((n,g)=>n+g.items.length,0)} kl. · ${p.data.length-2} t.</small>${packActive(p)?'<small class="gold packactive" title="Pasirinktas" aria-hidden="true">✓</small>':''}<span aria-hidden="true">⋮</span></button>`).join('')||'<p>Biblioteka tuščia.</p>'}<section class="panel librarycard"><h3>Importavimo dokumentacija</h3><a class="contractlink" href="./QUIZ_CONTRACT_LT.md" download="QUIZ_CONTRACT_LT_v0.8.md">↓ AI JSON kontraktas v0.8 (MD)</a><a class="contractlink" href="./quiz.example.json" download>↓ JSON pavyzdys</a><a class="contractlink" href="./quiz.schema.json" download>↓ JSON schema</a></section>`
+}
+function runPackAction(act,i){
+  const p=S.library[i];if(S.started||!p)return;
+  if(act==='preview')previewPack(p);
+  else if(act==='edit'||act==='copy')openPack(i,act);
+  else if(act==='export')download(p.title+'.json',JSON.stringify(p,null,2),'application/json');
+  else if(act==='use')loadPack(i);
+  else if(act==='delete'&&!packActive(p)&&confirm('Pašalinti rinkinį?')){S.library.splice(i,1);render()}
+}
+function openPackMenu(i){
+  const p=S.library[i];if(!p)return;
+  const actions=[['preview','Peržiūrėti'],['edit','Redaguoti'],['copy','Kopijuoti'],['export','JSON ↓'],['use','Naudoti'],['delete','Pašalinti']];
+  showDialog(esc(p.title),`<div class="packmenuinfo"><small>${p.data.reduce((n,g)=>n+g.items.length,0)} klausimų · ${p.data.length-2} II turo temos</small>${packActive(p)?'<small class="gold">Pasirinktas</small>':''}</div><div class="packmenuactions">${actions.map(([act,label])=>`<button type="button" data-menu-action="${act}" class="${act==='use'?'primary':act==='delete'?'flat':''}" ${S.started||act==='delete'&&packActive(p)?'disabled':''}>${label}</button>`).join('')}</div>`);
+  const d=document.querySelector('dialog[open]');d.id='packMenu';d.setAttribute('aria-label',p.title);
+  d.addEventListener('click',e=>{const b=e.target.closest('[data-menu-action]');if(!b||b.disabled)return;d.close();runPackAction(b.dataset.menuAction,i)})
 }
 function previewPack(p){
   showDialog('Rinkinio apžvalga · '+esc(p.title),p.data.map((g,i)=>`<h3>${esc(g.name)} · ${g.items.length}</h3>`+g.items.map((q,j)=>`<article><strong>${position(i===0?0:i===p.data.length-1?2:1,{g:i,q:j})} · ${esc(q.shortTitle||'')}</strong><p>${esc(q.qtext)}</p><p class="done">${esc(q.answer)}</p></article>`).join('')).join(''))
@@ -148,7 +163,7 @@ app.addEventListener('click',e=>{
   if(b.dataset.move&&!S.started){readSettings();let [i,d]=b.dataset.move.split(':').map(Number);[draft.teams[i],draft.teams[i+d]]=[draft.teams[i+d],draft.teams[i]];render();return}
   if(b.dataset.settingsTab){readSettings();stopAudio();settingsTab=b.dataset.settingsTab;render();return}
   if(b.dataset.previewSound){readSettings();previewSound(b.dataset.previewSound);return}
-  if(b.dataset.packAction&&!S.started){let [act,i]=b.dataset.packAction.split(':');i=+i;let p=S.library[i];if(!p)return;if(act==='preview')previewPack(p);else if(act==='edit'||act==='copy')openPack(i,act);else if(act==='export')download(p.title+'.json',JSON.stringify(p,null,2),'application/json');else if(act==='delete'&&!packActive(p)&&confirm('Pašalinti rinkinį?')){S.library.splice(i,1);render()}return}
+  if(b.dataset.packMenu!==undefined){openPackMenu(+b.dataset.packMenu);return}
   if(['addTopic','removeTopic','topicUp','topicDown','addQ','removeQ','qUp','qDown'].includes(a)){editPackAction(a);return}
   switch(a){
     case 'start':view='prep';render();break;case 'resume':resumeSession();break;case 'timer':toggleTimer();break;case 'complete':result(1);break;case 'partial':result(.5);break;case 'skip':skip();break;case 'wrong':result(0);break;case 'undo':undo();break;case 'reviewPrev':reviewJump(-1);break;case 'reviewNext':reviewJump(1);break;case 'nextRound':changeRound(S.round+1);break;
@@ -164,6 +179,7 @@ app.addEventListener('click',e=>{
 });
 if(location.protocol!=='file:'){
   armBack();window.addEventListener('popstate',()=>{
+    const packMenu=$('#packMenu[open]');if(packMenu){packMenu.close();armBack();return}
     if(['prep','fx','presentation'].includes(view)){if(view==='presentation'&&document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});view='home';render();armBack();return}
     if(view==='libraryEdit'){if(confirm('Atšaukti neišsaugotus pakeitimus?')){libraryDraft=null;view='library';render()}armBack();return}
     if(view==='settings'){if(confirm('Atšaukti neišsaugotus nustatymus?')){stopAudio();draft=null;pendingSounds={};view=settingsReturn;render()}armBack();return}
